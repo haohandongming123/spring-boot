@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户详情</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .user-card {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .photo-section {
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        .photo-frame {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 4px solid #667eea;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .no-photo {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 48px;
+            font-weight: bold;
+        }
+
+        .info-section {
+            flex: 2;
+            min-width: 250px;
+        }
+
+        .info-item {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 18px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .gender-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .gender-MALE {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .gender-FEMALE {
+            background: #FF69B4;
+            color: white;
+        }
+
+        .gender-UNKNOWN {
+            background: #999;
+            color: white;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .back-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .error-message {
+            text-align: center;
+            padding: 40px;
+            color: #f44336;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+        }
+
+        @media (max-width: 600px) {
+            .content {
+                padding: 20px;
+            }
+
+            .user-card {
+                flex-direction: column;
+            }
+
+            .photo-section {
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📱 用户详情</h1>
+        <p>User Profile Details</p>
+    </div>
+    <div class="content" id="content">
+        <div class="loading">加载中...</div>
+    </div>
+</div>
+
+<script>
+    // 从 URL 获取 uid 参数
+    function getUidFromUrl() {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get('uid');
+    }
+
+    // 获取用户信息
+    async function fetchUserInfo() {
+        const uid = getUidFromUrl();
+
+        if (!uid) {
+            showError('未提供用户ID');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/user/search?uid=${uid}`);
+
+            if (response.ok) {
+                const user = await response.json();
+                displayUserInfo(user);
+            } else if (response.status === 404) {
+                showError('用户不存在');
+            } else {
+                showError('获取用户信息失败');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            showError('网络错误：' + error.message);
+        }
+    }
+
+    // 显示用户信息
+    function displayUserInfo(user) {
+        const contentDiv = document.getElementById('content');
+
+        // 处理性别显示
+        let genderText = '';
+        let genderClass = '';
+        switch(user.gender) {
+            case 'MALE':
+                genderText = '男';
+                genderClass = 'gender-MALE';
+                break;
+            case 'FEMALE':
+                genderText = '女';
+                genderClass = 'gender-FEMALE';
+                break;
+            default:
+                genderText = '未知';
+                genderClass = 'gender-UNKNOWN';
+        }
+
+        // 处理头像显示
+        let photoHtml = '';
+        if (user.photo && user.photo !== 'null' && user.photo !== '') {
+            // 构建完整的图片 URL
+            const photoUrl = user.photo.startsWith('http') ? user.photo : user.photo;
+            photoHtml = `<img src="${photoUrl}" alt="用户头像" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'no-photo\'>📷</div>';">`;
+        } else {
+            photoHtml = '<div class="no-photo">📷</div>';
+        }
+
+        const html = `
+                <div class="user-card">
+                    <div class="photo-section">
+                        <div class="photo-frame">
+                            ${photoHtml}
+                        </div>
+                    </div>
+                    <div class="info-section">
+                        <div class="info-item">
+                            <div class="info-label">用户ID</div>
+                            <div class="info-value">${escapeHtml(user.uid)}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">姓名</div>
+                            <div class="info-value">${escapeHtml(user.name)}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">年龄</div>
+                            <div class="info-value">${user.age} 岁</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">性别</div>
+                            <div class="info-value">
+                                <span class="gender-badge ${genderClass}">${genderText}</span>
+                            </div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">简介</div>
+                            <div class="info-value">${escapeHtml(user.intro) || '暂无简介'}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">头像路径</div>
+                            <div class="info-value" style="font-size: 12px; word-break: break-all;">${escapeHtml(user.photo) || '无头像'}</div>
+                        </div>
+                    </div>
+                </div>
+                <div style="text-align: center;">
+                    <a href="/" class="back-button">← 返回首页</a>
+                </div>
+            `;
+
+        contentDiv.innerHTML = html;
+    }
+
+    // 显示错误信息
+    function showError(message) {
+        const contentDiv = document.getElementById('content');
+        contentDiv.innerHTML = `
+                <div class="error-message">
+                    <h3>❌ 错误</h3>
+                    <p>${escapeHtml(message)}</p>
+                    <a href="/" class="back-button" style="display: inline-block; margin-top: 20px;">返回首页</a>
+                </div>
+            `;
+    }
+
+    // 防止 XSS 攻击
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // 页面加载时获取用户信息
+    fetchUserInfo();
+</script>
+</body>
+</html>
