@@ -1,7 +1,6 @@
 package org.example.gemini.controller;
 
-import org.example.gemini.entity.Gender;
-import org.example.gemini.entity.User;
+import org.example.gemini.entity.UserInfo;
 import org.example.gemini.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -14,8 +13,9 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    // 注意：uid 的类型变更为 Integer
     @GetMapping("/search")
-    public User search(@RequestParam("uid") String uid) {
+    public UserInfo search(@RequestParam("uid") Integer uid) {
         return userService.getUser(uid);
     }
 
@@ -27,13 +27,13 @@ public class UserController {
             @RequestParam(value = "intro", required = false) String intro,
             @RequestParam(value = "file", required = false) MultipartFile file) {
         try {
-            User user = new User();
+            UserInfo user = new UserInfo();
             user.setName(name);
             user.setAge(age);
-            user.setGender(Gender.valueOf(gender));
-            user.setIntro(intro);
+            user.setGender(UserInfo.Gender.valueOf(gender.toUpperCase())); // 确保全大写匹配 Enum
+            user.setInfoText(intro); // 对应新类的 infoText 属性
 
-            User savedUser = userService.addUser(user, file);
+            UserInfo savedUser = userService.addUser(user, file);
             return "添加成功! 您的 UID 是: " + savedUser.getUid();
         } catch (Exception e) {
             e.printStackTrace();
@@ -42,7 +42,7 @@ public class UserController {
     }
 
     @DeleteMapping("/delete")
-    public String delete(@RequestParam("uid") String uid) {
+    public String delete(@RequestParam("uid") Integer uid) {
         boolean isDeleted = userService.deleteUserById(uid);
         if (isDeleted) {
             return "删除成功";
